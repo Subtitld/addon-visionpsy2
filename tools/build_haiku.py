@@ -20,8 +20,9 @@ offers to install the missing ones with pkgman.
 build/assets/ goes where a run from source finds it, next to the package, so
 the add-on needs no Haiku case to find llama-server.
 
-llama-server is built on Haiku, so this runs there (the build VM), not in the
-release workflow:
+llama-server is built on Haiku, so this runs there: the release workflow does
+it in a virtual machine with a stock R1/beta6. Don't build a release on a
+system whose GCC packages were updated (build_native.py refuses the result).
 
     python3.14 tools/build_native.py
     python3.14 tools/build_haiku.py

@@ -10,6 +10,10 @@ name: Release
 # its model and reads the test pictures through the protocol before anything
 # is published.
 #
+# Haiku has no runner: its archive is built in a virtual machine with a stock
+# R1/beta6, against that system's own C++ runtime, and then installed and
+# tested in a second, clean one.
+#
 # Every platform builds llama.cpp's server at the commit tools/build_native.py
 # pins. Linux builds in the AlmaLinux 8 container (tools/build_linux.sh), so
 # the archive runs on glibc 2.28 and newer; tools/check_glibc.py refuses it if
@@ -22,7 +26,7 @@ on:
   workflow_dispatch:
     inputs:
       targets:
-        description: 'Platforms to build, comma-separated (linux-x86_64, macos-arm64, windows-x86_64); empty for all. Tag pushes always build all.'
+        description: 'Platforms to build, comma-separated (linux-x86_64, macos-arm64, windows-x86_64, haiku-x86_64); empty for all. Tag pushes always build all.'
         required: false
         default: ''
 
@@ -71,6 +75,8 @@ jobs:
     runs-on: ubuntu-22.04
     outputs:
       matrix: ${{ steps.plan.outputs.matrix }}
+      native: ${{ steps.plan.outputs.native }}
+      haiku: ${{ steps.plan.outputs.haiku }}
     steps:
       - id: plan
         env:
@@ -86,16 +92,19 @@ jobs:
               {'os': 'windows-2022', 'platform_label': 'windows-x86_64', 'exe_suffix': '.exe'},
           ]
           wanted = {t.strip() for t in os.environ['TARGETS'].split(',') if t.strip()}
-          unknown = wanted - {p['platform_label'] for p in platforms}
+          unknown = wanted - {p['platform_label'] for p in platforms} - {'haiku-x86_64'}
           if unknown:
               raise SystemExit(f'unknown targets: {sorted(unknown)}')
           chosen = [p for p in platforms if not wanted or p['platform_label'] in wanted]
           print('matrix=' + json.dumps({'include': chosen}))
+          print('native=' + json.dumps(bool(chosen)))
+          print('haiku=' + json.dumps(not wanted or 'haiku-x86_64' in wanted))
           PY
 
   build:
     name: Build ${{ matrix.platform_label }}
     needs: [test, plan]
+    if: needs.plan.outputs.native == 'true'
     runs-on: ${{ matrix.os }}
     timeout-minutes: 120
     strategy:
@@ -315,9 +324,114 @@ jobs:
             ${{ env.ARCHIVE_NAME }}.sha256
           if-no-files-found: error
 
+  haiku-build:
+    name: Build haiku-x86_64
+    needs: [test, plan]
+    if: needs.plan.outputs.haiku == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: cross-platform-actions/action@30cde56b87a128507bebea9531205087890ee360 # v1.8.0
+        with:
+          operating_system: haiku
+          version: r1beta6
+          memory: 12G
+          cpu_count: 4
+      # Built outside the synchronised folder: only the archive goes back.
+      - name: Build on Haiku
+        shell: cpa.sh {0}
+        run: |
+          set -e
+          pkgman install -y python3.14 cmake ninja
+          gcc --version | head -1
+          ls /boot/system/lib/libstdc++.so.6.*
+          repo=$PWD
+          mkdir -p /boot/home/work
+          cp -R . /boot/home/work/
+          cd /boot/home/work
+          python3.14 tools/build_native.py --jobs 4 > native.log 2>&1 || { tail -60 native.log; exit 1; }
+          tail -4 native.log
+          python3.14 tools/build_haiku.py --out "$repo"
+      - name: Checksum
+        run: |
+          version=$(python3 -c "import json; print(json.load(open('manifest.json'))['version'])")
+          archive="visionpsy2-${version}-haiku-x86_64.zip"
+          sha256sum "$archive" | tee "$archive.sha256"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: haiku-x86_64
+          path: |
+            visionpsy2-*-haiku-x86_64.zip
+            visionpsy2-*-haiku-x86_64.zip.sha256
+          if-no-files-found: error
+
+  haiku-prove:
+    name: Prove haiku-x86_64 on a clean install
+    needs: haiku-build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          path: src
+      - uses: actions/download-artifact@v4
+        with:
+          name: haiku-x86_64
+          path: archive
+      # HaikuPorts has no pytest for this Python; these wheels are pure Python.
+      - name: Fetch pytest and the tests
+        run: |
+          set -euo pipefail
+          pip download -q --no-deps -d wheels pytest==9.2.0 pluggy==1.7.0 iniconfig==2.3.1 packaging==26.4 pygments==2.21.1
+          mkdir tests && cp -R src/tests/test_installed.py src/tests/data tests/
+          rm -rf src
+      - uses: cross-platform-actions/action@30cde56b87a128507bebea9531205087890ee360 # v1.8.0
+        with:
+          operating_system: haiku
+          version: r1beta6
+          memory: 8G
+          cpu_count: 4
+          sync_files: runner-to-vm
+      # Only what the manifest asks for is installed, then exactly what
+      # Subtitld's installer does.
+      - name: Install the archive like the host
+        shell: cpa.sh {0}
+        run: |
+          set -e
+          for wheel in wheels/*.whl; do unzip -q -o "$wheel" -d py; done
+          unzip -q archive/visionpsy2-*-haiku-x86_64.zip manifest.json -d manifest
+          pkgman install -y $(sed -n '/"haiku_packages"/,/]/p' manifest/manifest.json | grep -o 'python3[^"]*')
+          python3.14 - <<'PY'
+          import glob, json, os, zipfile
+          with zipfile.ZipFile(glob.glob('archive/*.zip')[0]) as zf:
+              zf.extractall('installed')
+              exe = 'installed/' + json.loads(zf.read('manifest.json'))['executable']
+          os.chmod(exe, os.stat(exe).st_mode | 0o111)
+          PY
+      # The add-on downloads its model by itself, as it will for a user.
+      - name: Prove the installed add-on reads
+        timeout-minutes: 45
+        shell: cpa.sh {0}
+        run: |
+          set -e
+          VISIONPSY2_TEST_BINARY="$PWD/installed/bin/visionpsy2-addon"; export VISIONPSY2_TEST_BINARY
+          # The leftover-server test reads ps: check that ps shows command lines.
+          sleep 9 & ps | grep 'sleep 9'
+          PYTHONPATH="$PWD/py" python3.14 -m pytest -v -rs -s -p no:cacheprovider --durations=0 tests/test_installed.py > pytest.log 2>&1 || { cat pytest.log; tail -20 /var/log/syslog; exit 1; }
+          cat pytest.log
+          if grep -q SKIPPED pytest.log; then echo 'FATAL: tests were skipped'; exit 1; fi
+
   release:
     name: Publish GitHub Release
-    needs: build
+    needs: [build, haiku-prove]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-22.04
     steps:
@@ -339,7 +453,7 @@ jobs:
           ls -lah release-files
           # Every advertised platform must be present, each with its sidecar,
           # or the catalog refuses the release.
-          for label in linux-x86_64 macos-arm64 windows-x86_64; do
+          for label in linux-x86_64 macos-arm64 windows-x86_64 haiku-x86_64; do
             test -f "release-files/visionpsy2-${version}-${label}.zip"
             test -f "release-files/visionpsy2-${version}-${label}.zip.sha256"
           done

@@ -113,6 +113,10 @@ LINUX_CEILINGS = {'GLIBC': (2, 28), 'GLIBCXX': (3, 4, 25), 'CXXABI': (1, 3, 11),
 # Haiku: libroot is its C library; libstdc++ and libgcc_s come with every
 # install (gcc_syslibs), and libnetwork holds the sockets.
 HAIKU_SYSTEM = {'libroot.so', 'libstdc++.so.6', 'libgcc_s.so.1', 'libnetwork.so', 'libbsd.so'}
+# The newest symbol versions in R1/beta6's own gcc_syslibs (GCC 13). A build
+# system whose GCC packages were updated links against newer ones, and the
+# server then stops at once on a stock install, with a message only in syslog.
+HAIKU_CEILINGS = {'GLIBCXX': (3, 4, 32), 'CXXABI': (1, 3, 14), 'GCC': (13, 0, 0)}
 WINDOWS_SYSTEM = {'kernel32.dll', 'user32.dll', 'advapi32.dll', 'shell32.dll', 'ole32.dll', 'oleaut32.dll',
                   'ws2_32.dll', 'bcrypt.dll', 'ntdll.dll', 'shlwapi.dll', 'dbghelp.dll', 'psapi.dll',
                   'version.dll', 'winmm.dll', 'crypt32.dll', 'secur32.dll', 'userenv.dll', 'mswsock.dll'}
@@ -270,6 +274,12 @@ def check_haiku():
                              output(['readelf', '-d', lib]))
         if set(needed(lib)) & shipped and runpath != ['$ORIGIN']:
             problems.append(f'{lib.name} has runpath {runpath}, not $ORIGIN')
+        for library, versions in version_needs(lib).items():
+            for version in versions:
+                family, _, number = version.partition('_')
+                if family in HAIKU_CEILINGS and re.fullmatch(r'[0-9.]+', number) \
+                        and tuple(map(int, number.split('.'))) > HAIKU_CEILINGS[family]:
+                    problems.append(f'{lib.name} needs {version} from {library}, newer than R1/beta6 has')
     if problems:
         sys.exit('not loadable on Haiku:\n  ' + '\n  '.join(sorted(set(problems))))
     print('llama-server and its libraries need only Haiku system libraries, and find each other in their own folder')

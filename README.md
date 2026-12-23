@@ -15,8 +15,8 @@ Subtitld has three. For most subtitles
 about 25 ms a line, where VisionPsy2 takes seconds a subtitle. VisionPsy2 is
 for what it lacks:
 
-- one model reads every script, **Hebrew and Vietnamese** among them, which
-  PP-OCRv5 has no model for;
+- one model reads 19 languages, **Hebrew and Vietnamese** among them, which
+  PP-OCRv5 has no model for (Thai is left out: it misreads a quarter of it);
 - it misread fewer letters in our test, most of all in Arabic, Polish and Czech.
 
 Letters misread on made-up DVD and Blu-ray subtitle pictures, the same ones for
@@ -105,18 +105,18 @@ pyinstaller pyinstaller.spec --noconfirm
 dist/visionpsy2-addon/visionpsy2-addon --self-test
 ```
 
-The release workflow builds, proves and publishes Linux, macOS and Windows on
-a tag `v<version>` matching `manifest.json`; a manual run can build only some
+The release workflow builds, proves and publishes all four platforms on a tag `v<version>` matching `manifest.json`; a manual run can build only some
 platforms (`targets`).
 
 ## Haiku
 
-llama-server is built on Haiku, so the Haiku archive is built on a Haiku
-machine and added to a release by hand. Haiku has no PyInstaller: the add-on
-runs on HaikuPorts' Python 3.14.
+llama-server is built on Haiku: the release workflow does it in a virtual
+machine with a stock R1/beta6, and tests the archive in a second one. A system
+with updated GCC packages will not do: its programs do not start on a stock
+one. Haiku has no PyInstaller: the add-on runs on HaikuPorts' Python 3.14.
 
 ```bash
-python3.14 tools/build_native.py --jobs 1
+python3.14 tools/build_native.py
 python3.14 tools/build_haiku.py
 ```
 
