@@ -1,0 +1,76 @@
+{
+  "manifest_version": 1,
+  "id": "visionpsy2",
+  "version": "26.12.1",
+  "display_name": "VisionPsy2 OCR (offline, any script)",
+  "summary": "Reads picture subtitles (DVD VobSub, Blu-ray PGS, DVB) as text with VisionPsy2, a small vision-language model, so Subtitld can open them. One model reads every script, Hebrew and Vietnamese among them. Runs on the CPU, slower than the other OCR add-ons: a second or more a subtitle. The model (577 MB) downloads once, the first time it is needed.",
+  "author": "Subtitld",
+  "homepage": "https://github.com/Subtitld/addon-visionpsy2",
+  "license": "Apache-2.0 (add-on, VisionPsy2 weights); MIT (llama.cpp and ggml, cpp-httplib, nlohmann/json); MIT-0 or public domain (miniaudio); MIT or Apache-2.0 (Wuffs); Unlicense (subprocess.h)",
+  "executable": "bin/visionpsy2-addon",
+  "protocol": 1,
+  "startup_timeout_sec": 30,
+  "platforms": [
+    "linux",
+    "macos",
+    "windows",
+    "haiku"
+  ],
+  "haiku_packages": [
+    "python3.14"
+  ],
+  "tasks": [
+    "ocr.recognize"
+  ],
+  "compute": "cpu",
+  "languages": [
+    "ar",
+    "cs",
+    "de",
+    "el",
+    "en",
+    "es",
+    "fr",
+    "he",
+    "hi",
+    "it",
+    "ja",
+    "ko",
+    "pl",
+    "pt",
+    "ru",
+    "th",
+    "tr",
+    "uk",
+    "vi",
+    "zh"
+  ],
+  "models": [
+    {
+      "id": "850m",
+      "display_name": "VisionPsy2 850M (Q4_K_M)",
+      "repo": "qvac/VisionPsy2-850M-GGUF",
+      "revision": "b5bc085688ccfa7000829ebfdc23dee970940b05",
+      "size_mb": 577,
+      "license": "Apache-2.0",
+      "bundled": false,
+      "default": true
+    }
+  ],
+  "disk_required_mb": 700,
+  "ram_required_mb": 2048,
+  "config_schema": {
+    "fields": [
+      {
+        "key": "threads",
+        "type": "int",
+        "label": "CPU threads",
+        "default": 0,
+        "min": 0,
+        "max": 64,
+        "step": 1,
+        "help": "0 picks half the logical processors, at most 8."
+      }
+    ]
+  }
+}

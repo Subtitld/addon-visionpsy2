@@ -1,0 +1,34 @@
+[build-system]
+requires = ["setuptools>=64", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "subtitld-addon-visionpsy2"
+version = "26.12.1"
+description = "Subtitld add-on: offline OCR of picture subtitles with VisionPsy2, run by llama.cpp"
+readme = "README.md"
+license = { text = "Apache-2.0" }
+authors = [{ name = "Subtitld", email = "jbopen@gmail.com" }]
+requires-python = ">=3.10"
+
+# The model runs in llama.cpp's server, built by tools/build_native.py into
+# build/assets/ and driven over HTTP on 127.0.0.1; nothing else is needed.
+dependencies = []
+
+[project.optional-dependencies]
+build = ["pyinstaller>=6.10"]
+dev = ["pytest>=7.4"]
+
+[project.scripts]
+visionpsy2-addon = "visionpsy2_addon.__main__:main"
+
+[tool.setuptools]
+packages = ["visionpsy2_addon"]
+
+[tool.setuptools.package-data]
+visionpsy2_addon = ["*.pgm"]
+
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = []
