@@ -33,11 +33,11 @@ class FakeModel:
 
     def read(self, files, png, prompt, threads=0):
         self.calls.append((png, prompt))
-        answer = self.answers[len(self.calls) - 1] if self.answers else ('text', 0.99)
+        answer = self.answers[len(self.calls) - 1] if self.answers else ('text\nmore', 0.99)
         self.on_read()
         if isinstance(answer, Exception):
             raise answer
-        return answer
+        return (*answer, answer[1]) if len(answer) == 2 else answer
 
 
 @pytest.fixture
@@ -50,6 +50,7 @@ def run(monkeypatch):
     monkeypatch.setattr(engine, 'read', fake.read)
     monkeypatch.setattr(models, 'present', lambda model: True)
     monkeypatch.delenv('VISIONPSY2_THREADS', raising=False)
+    monkeypatch.delenv('VISIONPSY2_EFFORT', raising=False)
 
     def _run(params: dict, cancelled: bool = False):
         state = addon._Request('req-1')

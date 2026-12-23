@@ -49,6 +49,13 @@ DEFAULT_MODEL = MODELS[0].id
 # knows it, settles a doubtful accent.
 PROMPT = 'Read all the {language}text in the image. Keep the line breaks.'
 
+# How often a picture is looked at a second time, enlarged: whenever the model
+# was less sure than this of any one token of its answer, or gave fewer lines
+# than the picture has. Measured on 130 pictures (README.md): below 0.7 are
+# nearly all the misread letters, and about four pictures in ten.
+SECOND_LOOK_BELOW = {'fast': 0.0, 'balanced': 0.7, 'careful': 1.01}
+DEFAULT_EFFORT = 'balanced'
+
 # A subtitle is a few dozen tokens in any script; a picture of one, about a
 # hundred. The makers run the model with at least 64 tokens a picture.
 MAX_TOKENS = 256
@@ -57,11 +64,12 @@ IMAGE_MIN_TOKENS = 64
 IMAGE_MAX_TOKENS = 4096
 
 # The languages the add-on was tried in, by their English names. The model
-# reads others too, in the scripts of Qwen3.5's vocabulary.
+# reads others too, in the scripts of Qwen3.5's vocabulary; Thai was tried and
+# left out, a quarter of its letters misread.
 LANGUAGE_NAMES = {
     'ar': 'Arabic', 'cs': 'Czech', 'de': 'German', 'el': 'Greek', 'en': 'English', 'es': 'Spanish', 'fr': 'French',
     'he': 'Hebrew', 'hi': 'Hindi', 'it': 'Italian', 'ja': 'Japanese', 'ko': 'Korean', 'pl': 'Polish',
-    'pt': 'Portuguese', 'ru': 'Russian', 'th': 'Thai', 'tr': 'Turkish', 'uk': 'Ukrainian', 'vi': 'Vietnamese',
+    'pt': 'Portuguese', 'ru': 'Russian', 'tr': 'Turkish', 'uk': 'Ukrainian', 'vi': 'Vietnamese',
     'zh': 'Chinese',
 }
 LANGUAGES = tuple(LANGUAGE_NAMES)
@@ -70,7 +78,7 @@ LANGUAGES = tuple(LANGUAGE_NAMES)
 _ALIASES = {
     'ara': 'ar', 'cze': 'cs', 'ces': 'cs', 'ger': 'de', 'deu': 'de', 'gre': 'el', 'ell': 'el', 'eng': 'en',
     'spa': 'es', 'fre': 'fr', 'fra': 'fr', 'heb': 'he', 'iw': 'he', 'hin': 'hi', 'ita': 'it', 'jpn': 'ja',
-    'kor': 'ko', 'pol': 'pl', 'por': 'pt', 'rus': 'ru', 'tha': 'th', 'tur': 'tr', 'ukr': 'uk', 'vie': 'vi',
+    'kor': 'ko', 'pol': 'pl', 'por': 'pt', 'rus': 'ru', 'tur': 'tr', 'ukr': 'uk', 'vie': 'vi',
     'chi': 'zh', 'zho': 'zh', 'cmn': 'zh', 'yue': 'zh',
 }
 

@@ -25,7 +25,8 @@ def _terminal(frames):
     return terminal[0]
 
 
-def test_every_picture_gets_its_text_in_order(run):
+def test_every_picture_gets_its_text_in_order(run, monkeypatch):
+    monkeypatch.setenv('VISIONPSY2_EFFORT', 'fast')
     run.fake.answers = [('One', 0.98), ('Two\nlines', 0.9), ('Three', 0.4)]
     frames = run({'images': PICTURES, 'language': 'pt-br', 'options': {}})
     data = _terminal(frames)['data']
@@ -36,6 +37,39 @@ def test_every_picture_gets_its_text_in_order(run):
     values = [f['value'] for f in frames if f['type'] == 'progress']
     assert values == sorted(values) and values[-1] == 1.0
     assert all(png.startswith(b'\x89PNG') and prompt == spec.prompt('pt') for png, prompt in run.fake.calls)
+
+
+ONE_LINE = {'images': [str(DATA / 'de_pgs.pgm')]}
+TWO_LINES = {'images': [str(DATA / 'en_dvd.pgm')]}
+
+
+def test_a_doubtful_picture_is_looked_at_again_enlarged(run):
+    run.fake.answers = [('Vamos às très.', 0.9, 0.61), ('Vamos às três.', 0.95, 0.8)]
+    data = _terminal(run(ONE_LINE))['data']
+    assert data['texts'] == ['Vamos às três.'] and data['confidences'] == [0.95]
+    widths = [int.from_bytes(png[16:20], 'big') for png, _prompt in run.fake.calls]
+    assert len(widths) == 2 and widths[1] > widths[0]
+
+
+def test_the_surer_reading_is_kept_and_a_sure_one_is_enough(run):
+    run.fake.answers = [('Right', 0.9, 0.5), ('Wrong', 0.7, 0.3)]
+    assert _terminal(run(ONE_LINE))['data']['texts'] == ['Right']
+    run.fake.calls.clear()
+    run.fake.answers = [('Sure', 0.98, 0.9)]
+    assert _terminal(run(ONE_LINE))['data']['texts'] == ['Sure'] and len(run.fake.calls) == 1
+
+
+def test_a_reading_with_a_line_missing_is_tried_again(run):
+    run.fake.answers = [('- One - Two', 0.99, 0.9), ('- One\n- Two', 0.9, 0.8)]
+    assert _terminal(run(TWO_LINES))['data']['texts'] == ['- One\n- Two']
+
+
+def test_fast_looks_once_and_careful_only_enlarged(run, monkeypatch):
+    for effort in ('fast', 'careful'):
+        monkeypatch.setenv('VISIONPSY2_EFFORT', effort)
+        run.fake.calls.clear()
+        run.fake.answers = [('Once', 0.5, 0.1)]
+        assert _terminal(run(ONE_LINE))['data']['texts'] == ['Once'] and len(run.fake.calls) == 1, effort
 
 
 def test_the_language_is_a_hint(run):
@@ -50,7 +84,7 @@ def test_a_picture_that_cannot_be_read_does_not_stop_the_others(run, tmp_path):
     broken.write_bytes(b'P5\n10 10\n255\nshort')
     images = [str(tmp_path / 'missing.pgm'), str(broken), PICTURES[0]['path']]
     data = _terminal(run({'images': images}))['data']
-    assert data['texts'] == ['', '', 'text'] and data['confidences'] == [0.0, 0.0, 0.99]
+    assert data['texts'] == ['', '', 'text\nmore'] and data['confidences'] == [0.0, 0.0, 0.99]
 
 
 def test_a_blank_picture_is_not_shown_to_the_model(run, tmp_path):

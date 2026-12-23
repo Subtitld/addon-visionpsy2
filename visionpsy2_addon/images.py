@@ -17,7 +17,8 @@ import zlib
 from dataclasses import dataclass
 
 INK = 128          # a pixel darker than this is text
-LINE_HEIGHT = 80   # pixels a line of text is enlarged to, about: below that, accents are misread
+LINE_HEIGHT = 56         # pixels a line of text is enlarged to, about
+LARGE_LINE_HEIGHT = 80   # the same for a second look: accents are clearer, and it takes about three times as long
 MAX_SCALE = 4
 MAX_PIXELS = 4_000_000
 
@@ -81,16 +82,30 @@ def is_blank(image: Gray) -> bool:
     return min(image.pixels) >= INK or max(image.pixels) < INK
 
 
-def line_height(image: Gray) -> int:
-    """The tallest run of rows with ink, dark or light, whichever the text is: about one line of text."""
+def _bands(image: Gray) -> list[int]:
+    """The heights of the runs of rows with ink, dark or light, whichever the text is."""
     edge = sorted(image.row(0) + image.row(image.height - 1))
     dark_text = edge[len(edge) // 2] >= INK
-    tallest = run = 0
+    heights, run = [], 0
     for y in range(image.height):
         row = image.row(y)
-        run = run + 1 if (min(row) < INK if dark_text else max(row) >= INK) else 0
-        tallest = max(tallest, run)
-    return tallest or image.height
+        if min(row) < INK if dark_text else max(row) >= INK:
+            run += 1
+        elif run:
+            heights.append(run)
+            run = 0
+    return heights + [run] if run else heights
+
+
+def line_height(image: Gray) -> int:
+    """The tallest band of ink: about one line of text."""
+    return max(_bands(image), default=image.height)
+
+
+def line_count(image: Gray) -> int:
+    """How many lines the text has, at least: the bands tall enough to be one (an accent apart is not)."""
+    heights = _bands(image)
+    return sum(1 for height in heights if height >= 0.45 * max(heights))
 
 
 def enlarge(image: Gray, factor: int) -> Gray:
@@ -108,9 +123,9 @@ def enlarge(image: Gray, factor: int) -> Gray:
     return Gray(width, image.height * factor, bytes(out))
 
 
-def for_model(image: Gray) -> Gray:
+def for_model(image: Gray, height: int = LINE_HEIGHT) -> Gray:
     """The picture with its letters big enough for the model."""
-    factor = max(1, min(MAX_SCALE, round(LINE_HEIGHT / line_height(image))))
+    factor = max(1, min(MAX_SCALE, round(height / line_height(image))))
     while factor > 1 and image.width * image.height * factor * factor > MAX_PIXELS:
         factor -= 1
     return enlarge(image, factor)

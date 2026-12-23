@@ -324,9 +324,9 @@ def stop() -> None:
         _stop_locked()
 
 
-def read(files: tuple[Path, Path], png: bytes, prompt: str, threads: int = 0) -> tuple[str, float]:
-    """What the model reads in the picture `png`, and how sure it is of it, 0-1:
-    the geometric mean of its tokens' probabilities."""
+def read(files: tuple[Path, Path], png: bytes, prompt: str, threads: int = 0) -> tuple[str, float, float]:
+    """What the model reads in the picture `png`, how sure it is of it, 0-1 (the
+    geometric mean of its tokens' probabilities), and of its least sure token."""
     server = start(files, threads)
     picture = 'data:image/png;base64,' + base64.b64encode(png).decode('ascii')
     body = json.dumps({
@@ -356,10 +356,11 @@ def read(files: tuple[Path, Path], png: bytes, prompt: str, threads: int = 0) ->
     except (KeyError, IndexError, TypeError, ValueError, AttributeError) as exc:
         raise EngineError(f'llama-server answered something unexpected: {str(reply)[:300]}') from exc
     confidence = math.exp(sum(chances) / len(chances)) if chances else 0.0
+    least = math.exp(min(chances)) if chances else 0.0
     if choice.get('finish_reason') == 'length':
         # It went on and on: what it repeats is not in the picture.
-        confidence = 0.0
-    return text, confidence
+        confidence = least = 0.0
+    return text, confidence, least
 
 
 def runtime_version() -> str:

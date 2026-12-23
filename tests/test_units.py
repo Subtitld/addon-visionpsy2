@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import hashlib
 import http.server
+import json
 import struct
 import threading
 import zlib
@@ -45,13 +46,21 @@ def test_png_holds_the_same_pixels():
 def test_small_letters_are_enlarged_and_big_ones_left():
     small = images.read_pgm((DATA / 'en_dvd.pgm').read_bytes())
     big = images.read_pgm((DATA / 'en_two_lines.pgm').read_bytes())
-    assert images.for_model(small).width in (3 * small.width, 4 * small.width)
-    assert images.for_model(big).width == 2 * big.width
-    assert images.for_model(images.for_model(big)) == images.for_model(big)
+    assert images.for_model(small).width in (2 * small.width, 3 * small.width)
+    assert images.for_model(big) == big
+    assert images.for_model(big, images.LARGE_LINE_HEIGHT).width == 2 * big.width
+    assert images.for_model(small, images.LARGE_LINE_HEIGHT).width > images.for_model(small).width
     inverted = images.Gray(small.width, small.height, bytes(255 - v for v in small.pixels))
     assert images.line_height(inverted) == images.line_height(small)
     huge = images.Gray(4000, 600, (b'\xff' * 3999 + b'\0') + b'\xff' * (4000 * 599))
     assert images.for_model(huge).width == 4000
+
+
+def test_lines_are_counted():
+    expected = json.loads((DATA / 'expected.json').read_text(encoding='utf-8'))
+    for name, entry in expected.items():
+        picture = images.read_pgm((DATA / f'{name}.pgm').read_bytes())
+        assert images.line_count(picture) == entry['text'].count('\n') + 1, name
 
 
 def test_blank_pictures():

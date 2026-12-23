@@ -37,7 +37,14 @@ def test_every_setting_the_code_reads_is_declared():
 
 
 def test_setting_defaults_are_valid_and_held_to_range(monkeypatch):
+    effort = FIELDS['effort']
+    assert effort['default'] == spec.DEFAULT_EFFORT
+    assert [option['value'] for option in effort['options']] == list(spec.SECOND_LOOK_BELOW)
+    monkeypatch.setenv('VISIONPSY2_EFFORT', 'nonsense')
+    assert addon._options()['effort'] == spec.DEFAULT_EFFORT
     for key, field in FIELDS.items():
+        if field['type'] != 'int':
+            continue
         assert field['min'] <= field['default'] <= field['max'], key
         monkeypatch.setenv(f'VISIONPSY2_{key.upper()}', str(field['max'] * 10 + 1))
         assert addon._options()[key] == field['max'], key

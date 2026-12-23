@@ -39,7 +39,6 @@
     "pl",
     "pt",
     "ru",
-    "th",
     "tr",
     "uk",
     "vi",
@@ -61,6 +60,27 @@
   "ram_required_mb": 2048,
   "config_schema": {
     "fields": [
+      {
+        "key": "effort",
+        "type": "select",
+        "label": "Reading",
+        "default": "balanced",
+        "options": [
+          {
+            "value": "fast",
+            "label": "Fast"
+          },
+          {
+            "value": "balanced",
+            "label": "Balanced"
+          },
+          {
+            "value": "careful",
+            "label": "Careful"
+          }
+        ],
+        "help": "Balanced looks at a picture a second time, enlarged, when it is unsure of a letter or a line is missing. Fast never does. Careful enlarges every picture, and is the slowest."
+      },
       {
         "key": "threads",
         "type": "int",

@@ -37,7 +37,8 @@ gives ''.
 
 Options (the host sets them from Configure as VISIONPSY2_<KEY>)
 ---------------------------------------------------------------
-threads.
+effort: fast (one look at each picture), balanced (a second, enlarged, when
+in doubt) or careful (every picture enlarged). threads.
 """
 
 from __future__ import annotations
@@ -165,7 +166,10 @@ def _env_number(name: str, default: float, low: float, high: float) -> float:
 
 
 def _options() -> dict:
-    return {'threads': int(_env_number('VISIONPSY2_THREADS', 0, 0, 64))}
+    effort = _env('VISIONPSY2_EFFORT').lower()
+    if effort not in spec.SECOND_LOOK_BELOW:
+        effort = spec.DEFAULT_EFFORT
+    return {'effort': effort, 'threads': int(_env_number('VISIONPSY2_THREADS', 0, 0, 64))}
 
 
 # ---------------------------------------------------------------------------
@@ -202,14 +206,34 @@ def _image_paths(params: dict) -> list[str]:
     return found
 
 
-def read_picture(files: tuple[Path, Path], path: str, prompt: str, threads: int) -> tuple[str, float]:
-    """One subtitle picture's text and the model's confidence in it, 0-1."""
+def read_picture(files: tuple[Path, Path], path: str, prompt: str, threads: int, effort: str) -> tuple[str, float]:
+    """One subtitle picture's text and the model's confidence in it, 0-1.
+
+    In doubt, the picture is looked at again, enlarged, and the reading with
+    all its lines, or else the surer one, is kept.
+    """
     picture = images.read_pgm(Path(path).read_bytes())
     if images.is_blank(picture):
         return '', 0.0
-    answer, confidence = engine.read(files, images.png(images.for_model(picture)), prompt, threads)
-    text = reading.clean(answer)
-    return text, confidence if text else 0.0
+    below = spec.SECOND_LOOK_BELOW[effort]
+    lines = images.line_count(picture)
+    readings = []
+    heights = {'fast': (images.LINE_HEIGHT,), 'careful': (images.LARGE_LINE_HEIGHT,)}.get(
+        effort, (images.LINE_HEIGHT, images.LARGE_LINE_HEIGHT))
+    shown = None
+    for height in heights:
+        enlarged = images.for_model(picture, height)
+        if enlarged.width == shown:
+            break   # as big as it gets already
+        shown = enlarged.width
+        answer, confidence, least = engine.read(files, images.png(enlarged), prompt, threads)
+        text = reading.clean(answer)
+        complete = text.count('\n') + 1 >= lines
+        readings.append((bool(text) and complete, confidence if text else 0.0, text))
+        if text and complete and least >= below:
+            break
+    _complete, confidence, text = max(readings, key=lambda found: found[:2])
+    return text, confidence
 
 
 def _handle_recognize(state: _Request, params: dict) -> None:
@@ -249,7 +273,7 @@ def _handle_recognize(state: _Request, params: dict) -> None:
             for index, path in enumerate(paths):
                 state.check()
                 try:
-                    text, confidence = read_picture(files, path, prompt, options['threads'])
+                    text, confidence = read_picture(files, path, prompt, options['threads'], options['effort'])
                 except (OSError, images.ImageError) as exc:
                     log.warning('recognize %s: unreadable picture %s: %s', req_id, path, exc)
                     text, confidence = '', 0.0
@@ -419,7 +443,8 @@ def _self_test() -> int:
         try:
             # Beside images.py: frozen, this file is outside the package.
             picture = Path(images.__file__).resolve().parent / 'selftest.pgm'
-            report['text'], confidence = read_picture(models.paths(model), str(picture), spec.prompt('en'), 0)
+            report['text'], confidence = read_picture(models.paths(model), str(picture), spec.prompt('en'), 0,
+                                                      spec.DEFAULT_EFFORT)
             report['confidence'] = round(confidence, 3)
             report['ok'] = report['text'] == SELF_TEST_TEXT
         finally:
