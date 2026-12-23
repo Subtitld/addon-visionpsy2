@@ -417,7 +417,8 @@ def _self_test() -> int:
     model = spec.BY_ID[spec.DEFAULT_MODEL]
     if models.present(model):
         try:
-            picture = Path(__file__).resolve().parent / 'selftest.pgm'
+            # Beside images.py: frozen, this file is outside the package.
+            picture = Path(images.__file__).resolve().parent / 'selftest.pgm'
             report['text'], confidence = read_picture(models.paths(model), str(picture), spec.prompt('en'), 0)
             report['confidence'] = round(confidence, 3)
             report['ok'] = report['text'] == SELF_TEST_TEXT

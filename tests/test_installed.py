@@ -80,13 +80,6 @@ def _images(names):
     return [{'id': str(i), 'path': str(DATA / f'{name}.pgm')} for i, name in enumerate(names)]
 
 
-def test_self_test():
-    out = subprocess.run([BINARY, '--self-test'], capture_output=True, timeout=600)
-    assert out.returncode == 0, out.stderr[-2000:]
-    report = json.loads(out.stdout.decode('utf-8').strip().splitlines()[-1])
-    assert report['ok'] is True and report['runtime'].startswith('llama.cpp ') and 'version' in report['server']
-
-
 def test_handshake_and_refusals(tmp_path):
     addon = Addon(tmp_path, timeout=120)
     try:
@@ -122,6 +115,15 @@ def test_reads_the_pictures(tmp_path):
     assert texts[names.index('en_two_lines')] == EXPECTED['en_two_lines']['text'], report
     assert min(alike.values()) > 0.8 and sum(alike.values()) / len(alike) > 0.97, report
     assert all(0.6 < confidence <= 1 for confidence in confidences), report
+
+
+def test_self_test_reads_its_picture():
+    """After test_reads_the_pictures, so the model is on this machine."""
+    out = subprocess.run([BINARY, '--self-test'], capture_output=True, timeout=600)
+    assert out.returncode == 0, out.stderr[-2000:]
+    report = json.loads(out.stdout.decode('utf-8').strip().splitlines()[-1])
+    assert report['ok'] is True and report['runtime'].startswith('llama.cpp ') and 'version' in report['server']
+    assert report['text'], 'the model was not found, so nothing was read'
 
 
 def test_no_server_is_left_running_after_shutdown(tmp_path):
