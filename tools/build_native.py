@@ -114,7 +114,8 @@ LINUX_CEILINGS = {'GLIBC': (2, 28), 'GLIBCXX': (3, 4, 25), 'CXXABI': (1, 3, 11),
 # install (gcc_syslibs), and libnetwork holds the sockets.
 HAIKU_SYSTEM = {'libroot.so', 'libstdc++.so.6', 'libgcc_s.so.1', 'libnetwork.so', 'libbsd.so'}
 # The newest symbol versions in R1/beta6's own gcc_syslibs (GCC 13). A build
-# system whose GCC packages were updated links against newer ones, and the
+# system whose GCC packages were updated (installing CMake does it) links
+# against newer ones unless the patches in tools/patches/haiku avoid them, and the
 # server then stops at once on a stock install, with a message only in syslog.
 HAIKU_CEILINGS = {'GLIBCXX': (3, 4, 32), 'CXXABI': (1, 3, 14), 'GCC': (13, 0, 0)}
 WINDOWS_SYSTEM = {'kernel32.dll', 'user32.dll', 'advapi32.dll', 'shell32.dll', 'ole32.dll', 'oleaut32.dll',

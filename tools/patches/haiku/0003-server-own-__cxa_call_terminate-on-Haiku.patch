@@ -1,0 +1,28 @@
+The server loads on a stock R1/beta6, whose libstdc++ (GCC 13) lacks the
+__cxa_call_terminate that code compiled by GCC 14 or newer calls.
+
+diff --git a/tools/server/server.cpp b/tools/server/server.cpp
+index 73762dd..3ce26a9 100644
+--- a/tools/server/server.cpp
++++ b/tools/server/server.cpp
+@@ -27,6 +27,20 @@
+ #include <windows.h>
+ #endif
+ 
++#if defined(__HAIKU__) && defined(__GNUC__) && __GNUC__ >= 14
++// GCC 14 and newer call this when an exception leaves a noexcept function, and
++// take it from libstdc++ (CXXABI_1.3.15). The libstdc++ of Haiku R1/beta6 is
++// GCC 13's and has none, so the server would not load there: bring our own.
++#include <cxxabi.h>
++#include <exception>
++extern "C" [[noreturn]] void __cxa_call_terminate(void * exception) noexcept {
++    if (exception) {
++        abi::__cxa_begin_catch(exception);
++    }
++    std::terminate();
++}
++#endif
++
+ static std::function<void(int)> shutdown_handler;
+ static std::atomic_flag is_terminating = ATOMIC_FLAG_INIT;
+ 

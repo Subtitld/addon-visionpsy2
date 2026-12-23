@@ -21,8 +21,8 @@ build/assets/ goes where a run from source finds it, next to the package, so
 the add-on needs no Haiku case to find llama-server.
 
 llama-server is built on Haiku, so this runs there: the release workflow does
-it in a virtual machine with a stock R1/beta6. Don't build a release on a
-system whose GCC packages were updated (build_native.py refuses the result).
+it in an R1/beta6 virtual machine, and build_native.py refuses a server that
+needs a newer C++ runtime than a stock R1/beta6 has.
 
     python3.14 tools/build_native.py
     python3.14 tools/build_haiku.py

@@ -10,9 +10,10 @@ name: Release
 # its model and reads the test pictures through the protocol before anything
 # is published.
 #
-# Haiku has no runner: its archive is built in a virtual machine with a stock
-# R1/beta6, against that system's own C++ runtime, and then installed and
-# tested in a second, clean one.
+# Haiku has no runner: its archive is built in an R1/beta6 virtual machine
+# (whose GCC installing CMake updates: tools/build_native.py checks that the
+# server still loads on a stock install), then installed and tested in a
+# second, clean one.
 #
 # Every platform builds llama.cpp's server at the commit tools/build_native.py
 # pins. Linux builds in the AlmaLinux 8 container (tools/build_linux.sh), so
@@ -409,6 +410,9 @@ jobs:
           for wheel in wheels/*.whl; do unzip -q -o "$wheel" -d py; done
           unzip -q archive/visionpsy2-*-haiku-x86_64.zip manifest.json -d manifest
           pkgman install -y $(sed -n '/"haiku_packages"/,/]/p' manifest/manifest.json | grep -o 'python3[^"]*')
+          # The test means something only with the C++ runtime R1/beta6 came with.
+          ls /boot/system/lib/libstdc++.so.6.*
+          test -e /boot/system/lib/libstdc++.so.6.0.32 || { echo 'FATAL: not the stock C++ runtime'; exit 1; }
           python3.14 - <<'PY'
           import glob, json, os, zipfile
           with zipfile.ZipFile(glob.glob('archive/*.zip')[0]) as zf:

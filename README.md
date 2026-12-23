@@ -110,10 +110,9 @@ platforms (`targets`).
 
 ## Haiku
 
-llama-server is built on Haiku: the release workflow does it in a virtual
-machine with a stock R1/beta6, and tests the archive in a second one. A system
-with updated GCC packages will not do: its programs do not start on a stock
-one. Haiku has no PyInstaller: the add-on runs on HaikuPorts' Python 3.14.
+llama-server is built on Haiku: the release workflow does it in an R1/beta6
+virtual machine, checks that nothing needs a newer C++ runtime than a stock
+install has, and tests the archive in a second, clean one. Haiku has no PyInstaller: the add-on runs on HaikuPorts' Python 3.14.
 
 ```bash
 python3.14 tools/build_native.py
