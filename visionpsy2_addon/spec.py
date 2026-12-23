@@ -51,7 +51,7 @@ PROMPT = 'Read all the {language}text in the image. Keep the line breaks.'
 
 # How often a picture is looked at a second time, enlarged: whenever the model
 # was less sure than this of any one token of its answer, or gave fewer lines
-# than the picture has. Measured on 130 pictures (README.md): below 0.7 are
+# than the picture has. On 130 test pictures, below 0.7 were
 # nearly all the misread letters, and about four pictures in ten.
 SECOND_LOOK_BELOW = {'fast': 0.0, 'balanced': 0.7, 'careful': 1.01}
 DEFAULT_EFFORT = 'balanced'

@@ -3,7 +3,7 @@
   "id": "visionpsy2",
   "version": "26.12.1",
   "display_name": "VisionPsy2 OCR (offline, any script)",
-  "summary": "Reads picture subtitles (DVD VobSub, Blu-ray PGS, DVB) as text with VisionPsy2, a small vision-language model, so Subtitld can open them. One model reads every script, Hebrew and Vietnamese among them. Runs on the CPU, slower than the other OCR add-ons: a second or more a subtitle. The model (577 MB) downloads once, the first time it is needed.",
+  "summary": "Reads picture subtitles (DVD VobSub, Blu-ray PGS, DVB) as text with VisionPsy2, a small vision-language model, so Subtitld can open them. One model reads every script, Hebrew and Vietnamese among them. Runs on the CPU, much slower than the other OCR add-ons: some seconds a subtitle. The model (577 MB) downloads once, the first time it is needed.",
   "author": "Subtitld",
   "homepage": "https://github.com/Subtitld/addon-visionpsy2",
   "license": "Apache-2.0 (add-on, VisionPsy2 weights); MIT (llama.cpp and ggml, cpp-httplib, nlohmann/json); MIT-0 or public domain (miniaudio); MIT or Apache-2.0 (Wuffs); Unlicense (subprocess.h)",

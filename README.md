@@ -11,15 +11,30 @@ opens them, reads every subtitle as text and keeps their times and places.
 ## Which OCR add-on to use
 
 Subtitld has three. For most subtitles
-[PP-OCRv5](https://github.com/Subtitld/addon-ppocr) is the better choice: it
-is many times faster and at least as accurate on ordinary subtitle fonts.
-VisionPsy2 is for what it lacks:
+[PP-OCRv5](https://github.com/Subtitld/addon-ppocr) is the practical choice:
+about 25 ms a line, where VisionPsy2 takes seconds a subtitle. VisionPsy2 is
+for what it lacks:
 
 - one model reads every script, **Hebrew and Vietnamese** among them, which
   PP-OCRv5 has no model for;
-- it reads a subtitle as a sentence, not letter by letter.
+- it misread fewer letters in our test, most of all in Arabic, Polish and Czech.
 
-<!-- results -->
+Letters misread on made-up DVD and Blu-ray subtitle pictures, the same ones for
+all (mean character error rate; every picture has one of 20 fixed sentences or
+so, so take it as a comparison, not as what a film will give):
+
+| | 124 pictures, 17 languages | with Hebrew and Vietnamese, 128 |
+|---|---|---|
+| VisionPsy2, *Careful* | 0.5 % | 0.6 % |
+| VisionPsy2, one look (*Fast*) | 1.1 % | 1.3 % |
+| PP-OCRv5 | 2.0 % | no model |
+
+*Fast* was measured before Chinese punctuation was put right, which it now is.
+*Balanced*, the default, combines the two and was not measured on the whole set.
+
+One look took about 2 seconds a subtitle on a busy Core i7-13700T, an enlarged
+one 3 to 8. A film has a thousand subtitles or more: expect the better part of
+an hour, or more.
 
 What to look out for: a language model bends unusual spellings toward the
 words it knows (it read "Subtitld" as "Subtitled"), so check names.
@@ -36,6 +51,7 @@ words it knows (it read "Subtitld" as "Subtitled"), so check names.
 
 | Setting | Default | |
 |---|---|---|
+| Reading | Balanced | *Balanced* looks a second time, enlarged, when the model is unsure of a letter or a line is missing; *Fast* never does; *Careful* enlarges every picture |
 | CPU threads | 0 | 0 picks half the logical processors, at most 8 |
 
 ## How it works
@@ -44,7 +60,8 @@ The model runs in [llama.cpp](https://github.com/ggml-org/llama.cpp) (MIT).
 `tools/build_native.py` builds llama.cpp's server, `llama-server`, from source
 at a pinned release, for the CPU only, without its chat UI and without HTTPS.
 The add-on starts it on 127.0.0.1 with the first picture and asks it for the
-text of each picture, enlarged so that a line is about 80 pixels high. The
+text of each picture, enlarged so that a line is about 56 pixels high, or 80
+for a second look. The
 subtitles' language, when Subtitld knows it, goes into the question as a hint.
 The confidence it reports is the geometric mean of the answer's token
 probabilities; Subtitld reads a doubtful picture again the other way round.

@@ -143,6 +143,11 @@ def main(argv: list[str] | None = None) -> int:
         shutil.copy2(ROOT / name, staging / name)
     if (ROOT / 'THIRD_PARTY_LICENSES').is_dir():
         shutil.copytree(ROOT / 'THIRD_PARTY_LICENSES', staging / 'THIRD_PARTY_LICENSES')
+    # llama.cpp's licence and those of what it compiles in, as build_native.py collected them.
+    licences = ROOT / 'build' / 'licences' / 'llama'
+    if not (licences / 'LICENSE').is_file():
+        raise SystemExit('FATAL: build/licences/llama/ is not there. Run tools/build_native.py first.')
+    shutil.copytree(licences, staging / 'THIRD_PARTY_LICENSES' / 'llama')
 
     args.out.mkdir(parents=True, exist_ok=True)
     archive = args.out / f'{manifest["id"]}-{manifest["version"]}-{PLATFORM_LABEL}.zip'
