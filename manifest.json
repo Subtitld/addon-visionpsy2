@@ -1,7 +1,7 @@
 {
   "manifest_version": 1,
   "id": "visionpsy2",
-  "version": "26.12.1",
+  "version": "26.12.2",
   "display_name": "VisionPsy2 OCR (picture subtitles)",
   "summary": "Reads picture subtitles (DVD VobSub, Blu-ray PGS, DVB) as text with VisionPsy2, a small vision-language model, so Subtitld can open them. One model reads 19 languages, Hebrew and Vietnamese among them. Runs on the CPU, much slower than the other OCR add-ons: some seconds a subtitle. The model (577 MB) downloads once, the first time it is needed.",
   "author": "Subtitld",

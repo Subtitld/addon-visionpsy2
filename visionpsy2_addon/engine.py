@@ -262,6 +262,8 @@ def start(files: tuple[Path, Path], threads: int = 0) -> Server:
         log_path = Path(tempfile.gettempdir()) / f'visionpsy2-server-{os.getpid()}.log'
         command = [str(binary), '-m', str(files[0]), '-mm', str(files[1]), '--host', '127.0.0.1',
                    '--port', str(port), '-t', str(threads), '-c', str(spec.CONTEXT), '-np', '1', '--jinja',
+                   # Every picture is new: kept prompts would only fill the memory (up to 8 GB).
+                   '--cache-ram', '0', '--ctx-checkpoints', '0',
                    '--no-webui', '--image-min-tokens', str(spec.IMAGE_MIN_TOKENS),
                    '--image-max-tokens', str(spec.IMAGE_MAX_TOKENS)]
         kwargs: dict = {}

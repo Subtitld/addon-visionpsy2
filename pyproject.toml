@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "subtitld-addon-visionpsy2"
-version = "26.12.1"
+version = "26.12.2"
 description = "Subtitld add-on: offline OCR of picture subtitles with VisionPsy2, run by llama.cpp"
 readme = "README.md"
 license = { text = "Apache-2.0" }
